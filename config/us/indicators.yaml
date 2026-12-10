@@ -144,7 +144,7 @@ series:
     fetcher: atlanta_bie
     source: atlanta_bie
     title: "Atlanta Fed BIE: firms' mean expected unit-cost growth, next 12 months, %"
-    url: https://www.atlantafed.org/research/inflationproject/bie
+    url: https://www.atlantafed.org/research-and-data/surveys/business-inflation-expectations
     freq: M
   T5YIE:
     fetcher: fred

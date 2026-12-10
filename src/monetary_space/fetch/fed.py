@@ -341,7 +341,7 @@ def sme_history(start_year: int = 2025) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ Atlanta Fed Business Inflation Expectations
-BIE_XLSX = "https://www.atlantafed.org/-/media/Project/Atlanta/FRBA/Documents/research-and-data/data/bie/data/bie.xlsx"
+BIE_XLSX = "https://www.atlantafed.org/-/media/Project/Atlanta/FRBA/Documents/research-and-data/data/business-inflation-expectations/bie-data.xlsx"
 
 
 def parse_bie(content: bytes) -> pd.Series:
