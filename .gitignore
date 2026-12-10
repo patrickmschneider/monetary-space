@@ -6,3 +6,4 @@ __pycache__/
 site/
 store/
 .DS_Store
+health.md

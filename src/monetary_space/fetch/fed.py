@@ -358,5 +358,19 @@ def parse_bie(content: bytes) -> pd.Series:
     return s[~s.index.duplicated(keep="last")].sort_index()
 
 
+BIE_PAGE = "https://www.atlantafed.org/research-and-data/surveys/business-inflation-expectations"
+
+
+def bie_link(page: str) -> str | None:
+    """The survey workbook linked from the BIE page (its path changed in Nov 2026 without a redirect)."""
+    m = re.search(r'href="([^"]*bie[^"]*\.xlsx)[^"]*"', page, flags=re.I)
+    return None if not m else (m.group(1) if m.group(1).startswith("http") else "https://www.atlantafed.org" + m.group(1))
+
+
 def bie() -> pd.Series:
-    return parse_bie(get(BIE_XLSX, timeout=60).content)
+    """The workbook linked from the survey page, falling back to its last known address."""
+    try:
+        url = bie_link(get(BIE_PAGE, timeout=60).text) or BIE_XLSX
+    except requests.RequestException:
+        url = BIE_XLSX
+    return parse_bie(get(url, timeout=60).content)

@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: write     # push vintages to the data branch
+  issues: write       # open an alert issue when a source keeps failing
   pages: write
   id-token: write
 
@@ -100,6 +101,34 @@ jobs:
           done
           echo "::warning::Could not push the data vintage to the data branch"
           exit 1
+
+      # A source failing for a day or more, or a release overdue, opens an issue (GitHub emails the owner);
+      # the issue is updated when the list changes and closed when everything is healthy again.
+      - name: Alert on failing sources
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          python scripts/health.py store site health.md
+          title="Data sources need attention"
+          n=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -s health.md ]; then
+            printf '\ncc @%s\n' "$OWNER" >> health.md
+            if [ -z "$n" ]; then
+              gh issue create --title "$title" --body-file health.md
+            else
+              old=$(gh issue view "$n" --json body --jq .body | grep -o '<!-- keys: .* -->' || true)
+              new=$(grep -o '<!-- keys: .* -->' health.md)
+              if [ "$old" != "$new" ]; then
+                gh issue edit "$n" --body-file health.md
+                gh issue comment "$n" --body "The list of failing sources changed; see the updated description."
+              fi
+            fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "All sources are fetching and up to date again."
+          fi
 
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.run == 'true' && (steps.gate.outputs.always_deploy == 'true' || steps.build.outputs.changed == 'true')

@@ -22,6 +22,8 @@ Python build script: fetch → store (dated Parquet vintages on `data` branch) �
 
 ## Automation
 MPC calendar, decisions (vote, Bank Rate) and MPR central-projection CPI (1y/2y ahead) are scraped from bankofengland.co.uk (src/monetary_space/fetch/mpc.py) on every build and written to manual/*.csv by the weekly estimate job. Manual only: Känzig shock vintage, manual/rstar.csv.
+A decision announced before the policy-rate series catches up is applied on the announcement day (stance.add_announced_decision; the Fed's change takes effect the next day).
+Alerts (2026-12-10, owner: "this needs to happen automatically"): every build runs scripts/health.py and keeps one GitHub issue "Data sources need attention" open while a series has failed for ≥24h, a release is >3 days overdue, or the build reports a problem; closed automatically when healthy. Prefer fetchers that find a download link on the source's landing page over hard-coded file URLs (BIE does).
 
 ## Look and feel
 Match the Fiscal Space dashboard (../fiscal-space, editorial layer at the end of src/styles.css): #faf9f5 background, teal ink #153f46, Georgia serif wordmark only, uppercase teal eyebrows, sans lead sentence, headline strip between a 2px ink rule and 1px rules (no card boxes), numbered story sections, collapsible source lines. Teal is chrome only; data colour is copper (inflationary) / blue (disinflationary) / grey. Light and dark themes (fiscal-space has light only).
