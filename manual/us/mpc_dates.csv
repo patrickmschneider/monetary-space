@@ -23,8 +23,8 @@ date,bank_rate,vote,mpr,source_url
 2026-06-17,3.625,12-0: 12 hold,Y,https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm
 2026-07-29,3.625,"9-3: 9 hold; 3 preferred to raise the range by 0.25pp (Hammack, Kashkari, Logan)",N,https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm
 2026-09-16,3.875,12-0: 12 raise,Y,https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm
-2026-10-28,,,N,
-2026-12-09,,,Y,
+2026-10-28,3.875,"10-2: 10 hold; 2 preferred to raise the range by 0.25pp (Cook, Hammack)",N,https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm
+2026-12-09,4.125,12-0: 12 raise,Y,https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm
 2027-01-27,,,N,
 2027-03-17,,,Y,
 2027-04-28,,,N,
@@ -32,4 +32,5 @@ date,bank_rate,vote,mpr,source_url
 2027-07-28,,,N,
 2027-09-15,,,Y,
 2027-10-27,,,N,
+2027-11-17,,,Y,
 2027-12-08,,,Y,

@@ -37,18 +37,22 @@ class Stance:
 def add_announced_decision(cfg: Config, data: dict[str, pd.Series], as_of_day: pd.Timestamp) -> pd.Series | None:
     """A decision announced after the policy-rate series' last observation (the RBA's table F1, for
     one, catches up the next business day) is appended to the series in `data` on its announcement
-    date. Returns the decision's mpc_dates row, or None if the series is up to date."""
+    date. A decision on the series' last day also counts: a Fed change takes effect the day after the
+    announcement, so FRED's target range still shows the old rate on the announcement day.
+    Returns the decision's mpc_dates row, or None if the series is up to date."""
     name = cfg.weights["stance"].get("policy_rate_series")
     if name not in data:
         return None
     s = data[name].dropna()
     m = cfg.manual["mpc_dates"].dropna(subset=["bank_rate"]).copy()
     m["date"] = pd.to_datetime(m["date"])
-    m = m[(m["date"] <= as_of_day) & (m["date"] > s.index[-1].to_timestamp())]
+    m = m[(m["date"] <= as_of_day) & (m["date"] >= s.index[-1].to_timestamp())]
     if m.empty or float(m.iloc[-1]["bank_rate"]) == float(s.iloc[-1]):
         return None
     row = m.iloc[-1]
-    data[name] = pd.concat([s, pd.Series({pd.Period(row["date"], "D"): float(row["bank_rate"])})])
+    s = s.copy()
+    s.loc[pd.Period(row["date"], "D")] = float(row["bank_rate"])
+    data[name] = s.sort_index()
     return row
 
 

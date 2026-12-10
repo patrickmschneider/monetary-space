@@ -49,6 +49,20 @@ def test_announced_decision_extends_a_lagging_rate_series():
     assert stance.add_announced_decision(cfg, held, pd.Timestamp("2026-11-03")) is None and held["AU_CASH_RATE"] is rate
 
 
+def test_fed_decision_replaces_the_old_rate_on_announcement_day():
+    cfg = config.load(ROOT, "us")                    # 9 Dec 2026: raised to 4-4.25%, effective 10 Dec
+    cfg.manual["mpc_dates"] = pd.DataFrame({"date": ["2026-10-28", "2026-12-09"], "bank_rate": [3.875, 4.125],
+                                            "source_url": ["", ""]})
+    rate = pd.Series(3.875, index=pd.period_range("2026-11-01", "2026-12-09", freq="D"))
+    data = {"FEDFUNDS_TARGET": rate}
+    row = stance.add_announced_decision(cfg, data, pd.Timestamp("2026-12-10"))
+    s = data["FEDFUNDS_TARGET"]
+    assert row["bank_rate"] == 4.125 and str(s.index[-1]) == "2026-12-09" and s.iloc[-1] == 4.125
+    assert len(s) == len(rate) and s.iloc[-2] == 3.875 and rate.iloc[-1] == 3.875   # input left untouched
+    caught_up = {"FEDFUNDS_TARGET": pd.concat([rate, pd.Series({pd.Period("2026-12-10", "D"): 4.125})])}
+    assert stance.add_announced_decision(cfg, caught_up, pd.Timestamp("2026-12-10")) is None
+
+
 def test_band_uses_standard_error_when_wider():
     cfg = config.load(ROOT)
     st = stance.compute(cfg, {"IUDBEDR": ois(4.6)}, fake_rstar(1.0, 1.2), pd.Timestamp("2026-09-24"))
