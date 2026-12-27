@@ -1,265 +1,272 @@
 {
- "sample": "2001Q3\u20132026Q2",
+ "sample": "2001Q3\u20132026Q3",
  "equations": {
   "gw": {
-   "n": 97,
-   "r2": 0.774,
+   "n": 95,
+   "r2": 0.772,
    "sums": {
-    "gw": 0.436,
-    "cf1": 0.564,
-    "vu": 3.46,
-    "catchup": 0.076,
-    "gpty": 0.493,
-    "const": -1.851,
-    "d2020Q2": -9.542,
-    "d2020Q3": 13.757,
-    "d2020Q4": 8.985,
-    "d2021Q1": -2.311,
-    "d2021Q2": -3.463
+    "gw": 0.57,
+    "cf1": 0.43,
+    "vu": 3.104,
+    "catchup": 0.004,
+    "gpty": 0.417,
+    "const": -1.762,
+    "d2020Q2": -9.689,
+    "d2020Q3": 13.388,
+    "d2020Q4": 8.761,
+    "d2021Q1": -4.159,
+    "d2021Q2": -5.179
    }
   },
   "gp": {
-   "n": 100,
-   "r2": 0.9,
+   "n": 95,
+   "r2": 0.899,
    "sums": {
-    "gp": 0.732,
-    "gw": 0.268,
-    "rpe": 0.039,
-    "rpf": 0.035,
-    "gpty": -0.252,
-    "const": 0.022,
-    "d2020Q2": -0.894,
-    "d2020Q3": -0.744,
-    "d2020Q4": 0.338,
-    "d2021Q1": 0.469,
-    "d2021Q2": 2.108
+    "gp": 0.881,
+    "gw": 0.119,
+    "rpe": 0.033,
+    "rpf": -0.001,
+    "gpty": -0.116,
+    "const": -0.011,
+    "d2020Q2": -0.972,
+    "d2020Q3": -0.843,
+    "d2020Q4": 0.759,
+    "d2021Q1": 1.196,
+    "d2021Q2": 2.987
    }
   },
   "cf1": {
-   "n": 101,
-   "r2": 0.78,
+   "n": 102,
+   "r2": 0.778,
    "sums": {
-    "cf1": 0.667,
-    "cf10": 0.296,
-    "gp": 0.037,
-    "const": -0.067
+    "cf1": 0.688,
+    "cf10": 0.277,
+    "gp": 0.035,
+    "const": -0.057
    }
   },
   "cf10": {
-   "n": 101,
-   "r2": 0.781,
+   "n": 102,
+   "r2": 0.782,
    "sums": {
     "cf10": 1.015,
     "gp": -0.015,
-    "const": -0.003
+    "const": -0.004
    }
   }
  },
  "contributions_4q_avg": {
   "2020Q4": {
-   "energy": -1.0,
-   "food": -1.05,
-   "labour_market": -0.12,
+   "energy": -1.01,
+   "food": -1.07,
+   "labour_market": -0.06,
    "expectations_shocks": 0.0,
    "actual": 0.62
   },
   "2021Q1": {
-   "energy": -0.79,
-   "food": -1.24,
-   "labour_market": -0.1,
+   "energy": -0.81,
+   "food": -1.26,
+   "labour_market": 0.02,
    "expectations_shocks": -0.0,
    "actual": 0.68
   },
   "2021Q2": {
-   "energy": -0.06,
-   "food": -1.57,
-   "labour_market": -0.12,
-   "expectations_shocks": -0.0,
+   "energy": -0.11,
+   "food": -1.54,
+   "labour_market": 0.06,
+   "expectations_shocks": 0.0,
    "actual": 2.05
   },
   "2021Q3": {
-   "energy": 0.13,
-   "food": -0.88,
-   "labour_market": -0.18,
+   "energy": 0.06,
+   "food": -0.79,
+   "labour_market": 0.03,
    "expectations_shocks": -0.01,
    "actual": 2.79
   },
   "2021Q4": {
-   "energy": 1.22,
-   "food": -0.02,
-   "labour_market": -0.25,
-   "expectations_shocks": -0.01,
+   "energy": 1.13,
+   "food": 0.1,
+   "labour_market": -0.03,
+   "expectations_shocks": -0.0,
    "actual": 4.94
   },
   "2022Q1": {
-   "energy": 1.34,
-   "food": 0.29,
-   "labour_market": -0.3,
-   "expectations_shocks": -0.02,
+   "energy": 1.26,
+   "food": 0.43,
+   "labour_market": -0.1,
+   "expectations_shocks": -0.01,
    "actual": 6.24
   },
   "2022Q2": {
-   "energy": 3.48,
-   "food": 0.77,
-   "labour_market": -0.33,
-   "expectations_shocks": -0.02,
+   "energy": 3.43,
+   "food": 0.91,
+   "labour_market": -0.19,
+   "expectations_shocks": 0.0,
    "actual": 9.22
   },
   "2022Q3": {
-   "energy": 3.67,
-   "food": 1.59,
-   "labour_market": -0.26,
-   "expectations_shocks": -0.03,
+   "energy": 3.64,
+   "food": 1.74,
+   "labour_market": -0.19,
+   "expectations_shocks": 0.0,
    "actual": 10.06
   },
   "2022Q4": {
-   "energy": 4.3,
-   "food": 2.06,
+   "energy": 4.34,
+   "food": 2.19,
    "labour_market": -0.14,
-   "expectations_shocks": -0.02,
-   "actual": 10.81
+   "expectations_shocks": 0.01,
+   "actual": 10.8
   },
   "2023Q1": {
-   "energy": 3.8,
-   "food": 2.2,
-   "labour_market": -0.08,
-   "expectations_shocks": -0.02,
+   "energy": 3.92,
+   "food": 2.28,
+   "labour_market": -0.15,
+   "expectations_shocks": -0.0,
    "actual": 10.25
   },
   "2023Q2": {
-   "energy": 1.51,
-   "food": 1.96,
-   "labour_market": 0.0,
-   "expectations_shocks": -0.03,
+   "energy": 1.76,
+   "food": 1.95,
+   "labour_market": -0.13,
+   "expectations_shocks": -0.04,
    "actual": 8.48
   },
   "2023Q3": {
-   "energy": 0.68,
-   "food": 0.97,
-   "labour_market": 0.13,
-   "expectations_shocks": -0.02,
+   "energy": 1.04,
+   "food": 0.88,
+   "labour_market": -0.05,
+   "expectations_shocks": -0.05,
    "actual": 6.79
   },
   "2023Q4": {
-   "energy": -0.46,
-   "food": 0.34,
-   "labour_market": 0.2,
-   "expectations_shocks": -0.02,
+   "energy": -0.03,
+   "food": 0.21,
+   "labour_market": -0.01,
+   "expectations_shocks": -0.06,
    "actual": 4.2
   },
   "2024Q1": {
-   "energy": -0.05,
-   "food": -0.27,
-   "labour_market": 0.24,
-   "expectations_shocks": 0.01,
-   "actual": 3.6
+   "energy": 0.38,
+   "food": -0.43,
+   "labour_market": -0.01,
+   "expectations_shocks": -0.02,
+   "actual": 3.59
   },
   "2024Q2": {
-   "energy": -0.58,
-   "food": -0.83,
-   "labour_market": 0.25,
-   "expectations_shocks": 0.04,
+   "energy": -0.19,
+   "food": -1.0,
+   "labour_market": -0.0,
+   "expectations_shocks": 0.01,
    "actual": 2.13
   },
   "2024Q3": {
-   "energy": -0.56,
-   "food": -0.81,
-   "labour_market": 0.25,
-   "expectations_shocks": 0.07,
+   "energy": -0.17,
+   "food": -0.98,
+   "labour_market": -0.01,
+   "expectations_shocks": 0.04,
    "actual": 2.07
   },
   "2024Q4": {
-   "energy": -0.61,
-   "food": -0.78,
-   "labour_market": 0.25,
-   "expectations_shocks": 0.07,
+   "energy": -0.24,
+   "food": -0.94,
+   "labour_market": 0.01,
+   "expectations_shocks": 0.03,
    "actual": 2.49
   },
   "2025Q1": {
-   "energy": -0.57,
-   "food": -0.44,
-   "labour_market": 0.26,
-   "expectations_shocks": 0.06,
+   "energy": -0.19,
+   "food": -0.55,
+   "labour_market": 0.05,
+   "expectations_shocks": 0.02,
    "actual": 2.82
   },
   "2025Q2": {
-   "energy": -0.27,
-   "food": -0.1,
-   "labour_market": 0.26,
-   "expectations_shocks": 0.05,
+   "energy": 0.07,
+   "food": -0.21,
+   "labour_market": 0.09,
+   "expectations_shocks": 0.02,
    "actual": 3.51
   },
   "2025Q3": {
-   "energy": -0.1,
-   "food": 0.1,
-   "labour_market": 0.22,
-   "expectations_shocks": 0.03,
+   "energy": 0.22,
+   "food": 0.0,
+   "labour_market": 0.1,
+   "expectations_shocks": 0.01,
    "actual": 3.82
   },
   "2025Q4": {
-   "energy": -0.21,
-   "food": 0.1,
-   "labour_market": 0.18,
-   "expectations_shocks": 0.05,
+   "energy": 0.08,
+   "food": 0.0,
+   "labour_market": 0.11,
+   "expectations_shocks": 0.03,
    "actual": 3.4
   },
   "2026Q1": {
-   "energy": -0.22,
-   "food": -0.01,
-   "labour_market": 0.13,
-   "expectations_shocks": 0.05,
-   "actual": 3.14
+   "energy": 0.07,
+   "food": -0.09,
+   "labour_market": 0.12,
+   "expectations_shocks": 0.02,
+   "actual": 3.13
   },
   "2026Q2": {
-   "energy": 0.14,
-   "food": -0.25,
-   "labour_market": 0.07,
-   "expectations_shocks": 0.06,
+   "energy": 0.43,
+   "food": -0.33,
+   "labour_market": 0.12,
+   "expectations_shocks": 0.02,
    "actual": 2.79
+  },
+  "2026Q3": {
+   "energy": 0.92,
+   "food": -0.56,
+   "labour_market": 0.13,
+   "expectations_shocks": 0.02,
+   "actual": 3.13
   }
  },
  "effect_of_1sd_pp": {
   "slack_demand": {
-   "year_1": 0.039,
-   "year_2": 0.203,
-   "year_3": 0.324,
-   "policy_horizon_2_3y": 0.264
+   "year_1": -0.016,
+   "year_2": 0.065,
+   "year_3": 0.118,
+   "policy_horizon_2_3y": 0.092
   },
   "slack_supply": {
-   "year_1": 0.18,
-   "year_2": 0.311,
-   "year_3": 0.324,
-   "policy_horizon_2_3y": 0.317
+   "year_1": 0.055,
+   "year_2": 0.126,
+   "year_3": 0.146,
+   "policy_horizon_2_3y": 0.136
   },
   "energy": {
-   "year_1": 0.904,
-   "year_2": 0.271,
-   "year_3": 0.188,
-   "policy_horizon_2_3y": 0.23
+   "year_1": 0.9,
+   "year_2": 0.336,
+   "year_3": 0.268,
+   "policy_horizon_2_3y": 0.302
   },
   "food": {
-   "year_1": 0.876,
-   "year_2": -0.129,
-   "year_3": -0.106,
-   "policy_horizon_2_3y": -0.117
+   "year_1": 0.827,
+   "year_2": -0.255,
+   "year_3": -0.222,
+   "policy_horizon_2_3y": -0.239
   },
   "cost_push": {
-   "year_1": 1.803,
-   "year_2": 0.175,
-   "year_3": 0.095,
-   "policy_horizon_2_3y": 0.135
+   "year_1": 1.744,
+   "year_2": 0.098,
+   "year_3": 0.044,
+   "policy_horizon_2_3y": 0.071
   },
   "expectations": {
-   "year_1": 0.017,
-   "year_2": 0.078,
-   "year_3": 0.232,
-   "policy_horizon_2_3y": 0.155
+   "year_1": 0.015,
+   "year_2": 0.009,
+   "year_3": 0.091,
+   "policy_horizon_2_3y": 0.05
   }
  },
  "estimated_weights_policy_horizon": {
-  "expectations": 0.178,
-  "slack_demand": 0.303,
-  "slack_supply": 0.364,
-  "cost_push": 0.156
+  "expectations": 0.144,
+  "slack_demand": 0.263,
+  "slack_supply": 0.39,
+  "cost_push": 0.204
  }
 }
