@@ -34,7 +34,7 @@ class Indicator:
     clip_share: float
     clip_share_recent: float
     failed_series: list[str] = field(default_factory=list)
-    phrase: str = ""             # how the lead sentence names it, if not the lower-cased name
+    phrase: str | dict = ""      # how the lead sentence names it, if not the lower-cased name
     explain: str = ""            # plain-language description, shown on hover
     series: list[str] = field(default_factory=list)
     prev: tuple[pd.Period, float, float] | None = None   # previous period, its x and clipped z

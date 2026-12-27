@@ -22,8 +22,8 @@ date,bank_rate,vote,mpr,source_url
 2026-06-18,3.75,"7-2: 7 hold; 2 hike to 4% (Greene, Pill)",N,https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/june-2026
 2026-07-30,3.75,"6-3: 6 hold; 3 hike to 4% (Greene, Mann, Pill)",Y,https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/july-2026
 2026-09-17,3.75,"6-3: 6 hold; 3 hike to 4% (Greene, Mann, Pill)",N,https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/september-2026
-2026-11-05,,,Y,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
-2026-12-17,,,N,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2026-11-05,4.0,"8-1: 8 hike to 4%; 1 hike 50bp to 4.25%",Y,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2026-12-17,4.0,"5-4: 5 hold; 4 hike to 4.25%",N,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
 2027-02-04,,,Y,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
 2027-03-18,,,N,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
 2027-04-29,,,Y,https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates

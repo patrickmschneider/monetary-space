@@ -10,6 +10,9 @@ direction_threshold: 0.5   # step 4: |z| above this points up/down
 block_aggregation: {C: standardised_sum}
 
 verdict:
+  # false (owner, 2026-12-27): the page is a monitor. The overview verdict, the tight/loose label and the
+  # neutral band on the policy path are not shown; the calculations and their tests are kept.
+  show: false
   # A verdict is flagged as borderline when a small change would flip it: pressure within this
   # distance of ±threshold (z units), or the real rate within this distance of a neutral-zone edge (pp).
   borderline: {pressure: 0.1, stance_pp: 0.1}

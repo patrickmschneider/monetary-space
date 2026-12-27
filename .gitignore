@@ -7,3 +7,4 @@ site/
 store/
 .DS_Store
 health.md
+*.egg-info/

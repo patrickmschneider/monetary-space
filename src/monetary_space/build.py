@@ -120,6 +120,47 @@ def refresh_calendar(cfg: config.Config, now: pd.Timestamp) -> None:
         log.warning("MPC calendar refresh failed, using manual CSVs: %s", e)
 
 
+CALENDAR_KEYS = {"mpc_dates": "date", "mpr": "mpr_date"}
+
+
+def load_calendar(cfg: config.Config, store_dir: Path) -> None:
+    """Fill gaps in the manual CSVs from the calendar saved by the last build that read the central
+    bank's website, so an edition rebuilt without fetching doesn't fall back to older decisions."""
+    for name, key in CALENDAR_KEYS.items():
+        path = store_dir / "calendar" / f"{name}.csv"
+        if name not in cfg.manual or not path.exists():
+            continue
+        manual, saved = (d.assign(**{key: pd.to_datetime(d[key]).dt.strftime("%Y-%m-%d")}).set_index(key)
+                         for d in (cfg.manual[name], pd.read_csv(path)))
+        cfg.manual[name] = manual.astype(object).combine_first(saved.astype(object)).sort_index().reset_index()[
+            list(cfg.manual[name].columns)].infer_objects()
+
+
+def save_calendar(cfg: config.Config, store_dir: Path) -> None:
+    for name in CALENDAR_KEYS:
+        if name in cfg.manual:
+            path = store_dir / "calendar" / f"{name}.csv"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            cfg.manual[name].to_csv(path, index=False)
+
+
+def calendar_problems(cfg: config.Config, as_of: pd.Timestamp) -> list[str]:
+    """A meeting or forecast that has been published but not read: the page would otherwise go on
+    showing the previous one as if it were current."""
+    c, dates, mpr = cfg.country, cfg.manual.get("mpc_dates"), cfg.manual.get("mpr")
+    if dates is None or mpr is None:
+        return []
+    out, day = [], pd.to_datetime(dates["date"])
+    past = dates[(day < as_of) & (day > as_of - pd.DateOffset(years=1))]
+    if len(missing := past[past["vote"].isna()]):
+        out.append(f"calendar: the {c['committee_short']} decision of {pd.Timestamp(missing['date'].iloc[-1]):%-d %B %Y} has not been read")
+    have = pd.to_datetime(mpr.dropna(subset=["cpi_1y"])["mpr_date"])
+    due = pd.to_datetime(past.loc[past["mpr"] == "Y", "date"])
+    if len(due) and (have.empty or have.max() < due.max()):
+        out.append(f"forecast: the {c['forecast_short']} of {due.max():%-d %B %Y} has not been read, so expected inflation is out of date")
+    return out
+
+
 def write_csv_keeping_header(path: Path, df: pd.DataFrame) -> None:
     header = "".join(line for line in path.read_text().splitlines(keepends=True) if line.startswith("#"))
     path.write_text(header + df.to_csv(index=False))
@@ -146,8 +187,10 @@ def run(root: Path, store_root: Path, out_root: Path, fetch_data: bool = True,
     store_dir, out_dir = store_root / country, out_root / cfg.country["path"]
     editions = [c for c in config.countries(root) if c["published"]]
     now = pd.Timestamp.now(tz=cfg.country["time_zone"])
+    load_calendar(cfg, store_dir)
     if fetch_data:
         refresh_calendar(cfg, now)
+        save_calendar(cfg, store_dir)
     as_of = now.tz_localize(None).normalize()
 
     prev_day, previous = store.load_vintage(store_dir)
@@ -172,7 +215,7 @@ def run(root: Path, store_root: Path, out_root: Path, fetch_data: bool = True,
     estimates, est_problems = estimate_all(cfg, res.data)
     inds, blocks, problems = score_all(cfg, res.data, as_of, res.failed, estimates, seen)
     st, vd, v_problems = assess(cfg, res.data, blocks, estimates, as_of, announced)
-    problems = est_problems + problems + v_problems
+    problems = calendar_problems(cfg, as_of) + est_problems + problems + v_problems
     try:
         context = charts.prepare(cfg, res.data, as_of, estimates)
     except Exception as e:  # noqa: BLE001 — context charts must never stop the build

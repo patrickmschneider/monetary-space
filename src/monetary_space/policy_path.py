@@ -24,7 +24,7 @@ class PathData:
     bank_rate: pd.Series          # daily, past window
     ois_path: pd.Series           # indexed by date (today + maturity)
     ois_date: pd.Timestamp
-    band: tuple[float, float]     # nominal neutral band, %
+    band: tuple[float, float] | None     # nominal neutral band, %; None = not shown
     mpc_dates: list[pd.Timestamp]
     start: pd.Timestamp
     end: pd.Timestamp
@@ -59,7 +59,8 @@ def prepare(cfg: Config, data: dict, estimates: dict, stance, as_of: pd.Timestam
     end = as_of + pd.DateOffset(years=3)
     return PathData(
         bank_rate=br, ois_path=path, ois_date=priced,
-        band=(stance.band[0] + stance.expected_inflation, stance.band[1] + stance.expected_inflation),
+        band=(stance.band[0] + stance.expected_inflation, stance.band[1] + stance.expected_inflation)
+        if cfg.weights.get("verdict", {}).get("show", True) else None,
         mpc_dates=[d for d in mpc if start <= d <= end], start=start, end=end,
         rate_name=cfg.weights["stance"]["policy_rate_name"], text=text, committee=cfg.country["committee_short"],
         rate_phrase=cfg.weights["stance"].get("policy_rate_phrase", cfg.weights["stance"]["policy_rate_name"]),
@@ -85,7 +86,7 @@ def svg(p: PathData) -> str:
     def px(t: pd.Timestamp) -> float:
         return ML + (t - p.start).total_seconds() / span * (W - ML - MR)
 
-    vals = list(p.bank_rate) + list(p.ois_path) + list(p.band)
+    vals = list(p.bank_rate) + list(p.ois_path) + list(p.band or ())
     lo, hi = min(0.0, min(vals)), max(vals) + 0.5
     lo, hi = float(int(lo)), float(int(hi) + 1)
 
@@ -96,8 +97,9 @@ def svg(p: PathData) -> str:
     for t in range(int(lo), int(hi) + 1):
         out.append(f'<line x1="{ML}" x2="{W - MR}" y1="{py(t):.1f}" y2="{py(t):.1f}" class="grid"/>'
                    f'<text x="{ML - 6}" y="{py(t) + 3:.1f}" class="ytick">{t}</text>')
-    b0, b1 = p.band
-    out.append(f'<rect x="{ML}" y="{py(b1):.1f}" width="{W - ML - MR}" height="{py(b0) - py(b1):.1f}" class="band"/>')
+    if p.band:
+        b0, b1 = p.band
+        out.append(f'<rect x="{ML}" y="{py(b1):.1f}" width="{W - ML - MR}" height="{py(b0) - py(b1):.1f}" class="band"/>')
     today = p.ois_date
     out.append(f'<line x1="{px(today):.1f}" x2="{px(today):.1f}" y1="{MT}" y2="{H - MB}" class="today"/>'
                f'<text x="{px(today) + 4:.1f}" y="{MT + 9}" class="note">{today:%-d %b %Y}</text>')
@@ -125,7 +127,8 @@ def svg(p: PathData) -> str:
         labels.append((py(p.ois_path.iloc[-1]), f"Market path {p.ois_path.iloc[-1]:.2f}%"))
     if pts:
         labels.append((pts[-1][1], f"{p.rate_name} {br.iloc[-1]:.2f}%"))
-    labels.append(((py(b0) + py(b1)) / 2, f"Neutral {b0:.1f}–{b1:.1f}%"))
+    if p.band:
+        labels.append(((py(b0) + py(b1)) / 2, f"Neutral {b0:.1f}–{b1:.1f}%"))
     labels.sort()
     last = -99.0
     for y, text in labels:                      # nudge apart so labels never overlap
@@ -133,7 +136,8 @@ def svg(p: PathData) -> str:
         last = y
         out.append(f'<text x="{W - MR + 6}" y="{y + 3:.1f}" class="label">{escape(text)}</text>')
     desc = (f"{p.rate_name} {br.iloc[-1]:.2f}%; market path reaches {p.ois_path.max():.2f}% "
-            f"and ends at {p.ois_path.iloc[-1]:.2f}% in three years; nominal neutral band {b0:.1f}–{b1:.1f}%."
+            f"and ends at {p.ois_path.iloc[-1]:.2f}% in three years"
+            + (f"; nominal neutral band {b0:.1f}–{b1:.1f}%." if p.band else ".")
             if len(p.ois_path) and len(br) else "Policy path")
     return (f'<svg viewBox="0 0 {W} {H}" class="path-chart" role="img" aria-label="{escape(desc)}">'
             + "".join(out) + "</svg>")
@@ -142,6 +146,8 @@ def svg(p: PathData) -> str:
 def section(p: PathData | None, number: int, stance) -> str:
     if p is None:
         return ""
+    band = (f", against the nominal neutral zone: the r* zone plus year-ahead expected inflation ({stance.expected_inflation:.1f}%), "
+            "as in the stance above") if p.band else ""
     return f"""
 <section class="story-section" id="policy-path" aria-labelledby="h-path">
   <div class="story-heading">
@@ -149,7 +155,7 @@ def section(p: PathData | None, number: int, stance) -> str:
     <div>
       <p class="eyebrow">POLICY PATH</p>
       <h2 id="h-path">Where markets expect {escape(p.rate_phrase)} to go</h2>
-      <p class="takeaway">{escape(p.rate_name)} over the past two years and the path {escape(p.text["priced_in"])} on {p.ois_date:%-d %B %Y}{f" ({escape(p.text.get('long_in', 'beyond'))} {p.long_date:%-d %B %Y})" if p.long_date is not None and p.join is not None else ""}, against the nominal neutral zone: the r* zone plus year-ahead expected inflation ({stance.expected_inflation:.1f}%), as in the stance above. Ticks mark {escape(p.committee)} decisions.</p>
+      <p class="takeaway">{escape(p.rate_name)} over the past two years and the path {escape(p.text["priced_in"])} on {p.ois_date:%-d %B %Y}{f" ({escape(p.text.get('long_in', 'beyond'))} {p.long_date:%-d %B %Y})" if p.long_date is not None and p.join is not None else ""}{band}. Ticks mark {escape(p.committee)} decisions.</p>
     </div>
   </div>
   <figure class="path-frame">{svg(p)}</figure>

@@ -72,7 +72,8 @@ def parse_decision(page: str) -> dict | None:
 def parse_projection(page: str) -> dict | None:
     """Central-projection CPI inflation one and two years ahead from the MPR page."""
     for table in re.findall(r"<table.*?</table>", page, flags=re.S):
-        t = _text(table)
+        # The previous report's figures sit beside the new ones in brackets: "3.8 (3.2) 4.0 (2.1)".
+        t = re.sub(r"\(\s*[-–−]?\d+(?:\.\d+)?\s*\)", " ", _text(table))
         if "Central projection" not in t or "CPI inflation" not in t:
             continue
         quarters = re.findall(r"(\d{4}) Q([1-4])", t)
@@ -95,6 +96,23 @@ def _page(url: str) -> str | None:
     return None if "/error/404" in r.url else r.text
 
 
+def past_meetings(cal: pd.DataFrame, dates: pd.DataFrame, mpr: pd.DataFrame, today: pd.Timestamp) -> pd.DataFrame:
+    """Meetings of the past year that still lack a decision or projection and have left the calendar page,
+    which drops a year once it ends. The Bank's page addresses follow the meeting's month."""
+    have = set(pd.to_datetime(mpr.dropna(subset=["cpi_1y"])["mpr_date"]))
+    rows = []
+    for _, r in dates.iterrows():
+        d, is_mpr = r["date"], r.get("mpr") == "Y"
+        if not today - pd.DateOffset(years=1) <= d <= today or (cal["date"] == d).any():
+            continue
+        if pd.notna(r.get("vote")) and (not is_mpr or d in have):
+            continue
+        slug = f"{d.year}/{d.strftime('%B').lower()}-{d.year}"
+        rows.append({"date": d, "summary_url": f"{BOE}/monetary-policy-summary-and-minutes/{slug}",
+                     "mpr_url": f"{BOE}/monetary-policy-report/{slug}" if is_mpr else None})
+    return pd.DataFrame(rows, columns=["date", "summary_url", "mpr_url"])
+
+
 def refresh(mpc_dates: pd.DataFrame, mpr: pd.DataFrame, today: pd.Timestamp | None = None,
             log=None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Fill in dates, decisions and MPR projections that the CSVs lack. Returns new frames."""
@@ -106,6 +124,9 @@ def refresh(mpc_dates: pd.DataFrame, mpr: pd.DataFrame, today: pd.Timestamp | No
 
     dates = mpc_dates.copy()
     dates["date"] = pd.to_datetime(dates["date"])
+    if len(old := past_meetings(cal, dates, mpr, today)):
+        cal = pd.concat([old, cal], ignore_index=True)
+    cal = cal.astype(object).where(cal.notna(), None)       # pandas may hold a missing link as NaN, which is truthy
     for _, c in cal.iterrows():
         has_mpr = "Y" if c["mpr_url"] else "N"
         if (dates["date"] == c["date"]).any():

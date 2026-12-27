@@ -4,7 +4,8 @@ Reads each edition's fetch log (store/<country>/fetch_log.csv) and scores (site/
 and lists what needs a person:
   - a series whose fetch has failed on every run for at least FAIL_HOURS (one-off server errors don't count);
   - an indicator whose next release is more than OVERDUE_DAYS late (a source that answers but stopped updating);
-  - build problems (an indicator or estimate that could not be computed).
+  - weekly estimates that have stopped being saved;
+  - build problems (a decision or forecast not read, an indicator or estimate that could not be computed).
 
 Usage: python scripts/health.py STORE SITE OUT.md
 Writes OUT.md (empty if all is well) and `problems=true|false` and `keys=...` to $GITHUB_OUTPUT.
@@ -20,6 +21,7 @@ import pandas as pd
 
 FAIL_HOURS = 24
 OVERDUE_DAYS = 3
+ESTIMATE_DAYS = 9
 
 
 def persistent_failures(log: pd.DataFrame, now: pd.Timestamp) -> list[dict]:
@@ -42,8 +44,17 @@ def overdue(scores: dict, today: pd.Timestamp) -> list[dict]:
             and today - pd.Timestamp(i["next_due"]) > pd.Timedelta(days=OVERDUE_DAYS)]
 
 
-def report(store: Path, site: Path, now: pd.Timestamp) -> tuple[str, list[str]]:
+def estimates_age(root: Path, now: pd.Timestamp) -> int | None:
+    """Days since the weekly estimate job last saved its results (it writes the date), or None."""
+    path = root / "analysis" / "results" / "updated.txt"
+    return (now.tz_convert(None) - pd.Timestamp(path.read_text().strip())).days if path.exists() else None
+
+
+def report(store: Path, site: Path, now: pd.Timestamp, root: Path = Path(".")) -> tuple[str, list[str]]:
     lines, keys = [], []
+    if (age := estimates_age(root, now)) is not None and age > ESTIMATE_DAYS:
+        keys.append("estimates")
+        lines += [f"- **Weekly estimates**: last saved {age} days ago. The `estimate` workflow is failing.", ""]
     for log_path in sorted(store.glob("*/fetch_log.csv")):
         c = log_path.parent.name
         scores_path = site / "scores.json" if c == "uk" else site / c / "scores.json"

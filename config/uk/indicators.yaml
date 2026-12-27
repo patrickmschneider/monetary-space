@@ -451,7 +451,7 @@ indicators:
     name: Productivity growth vs trend
     explain: >-
       Growth in output per hour worked against its own five-year trend. Weaker productivity means the economy produces less for the same effort, so for a given level of demand there is less spare capacity and more inflation pressure. The sign is reversed, so productivity below trend scores as inflationary.
-    phrase: weak productivity
+    phrase: {up: weak productivity, down: strong productivity}   # by direction of z
     block: S
     series:
     - LZVD

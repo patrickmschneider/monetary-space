@@ -4,6 +4,8 @@ A single-screen UK monetary policy dashboard: is policy tight enough for the inf
 
 A Python script fetches the data, scores it and renders one static HTML page. GitHub Actions rebuilds the page on a schedule and GitHub Pages hosts it. The full build spec is in [docs/SPEC.md](docs/SPEC.md).
 
+> **Monitor mode since 27 December 2026.** The verdict, the tight/loose label and the neutral band on the policy path are hidden (`verdict.show: false` in `config/<country>/weights.yaml`). Sections below that describe them document calculations that are kept but not shown.
+
 **Status:** Phase 2 of 4, restructured around the Phillips curve. The layout pass, Compare-to, release log and embed view come in Phase 3.
 
 ## Pages

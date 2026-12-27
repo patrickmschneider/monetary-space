@@ -40,3 +40,11 @@ def test_bie_link_found_on_survey_page():
     page = '<a href="/-/media/x/business-inflation-expectations/bie-data.xlsx?la=en">Download</a>'
     assert fed.bie_link(page) == "https://www.atlantafed.org/-/media/x/business-inflation-expectations/bie-data.xlsx"
     assert fed.bie_link("<p>no link</p>") is None
+
+
+def test_weekly_estimates_that_stop_being_saved(tmp_path):
+    (tmp_path / "analysis" / "results").mkdir(parents=True)
+    now = pd.Timestamp("2026-12-27", tz="UTC")
+    assert health.estimates_age(tmp_path, now) is None
+    (tmp_path / "analysis" / "results" / "updated.txt").write_text("2026-12-07\n")
+    assert health.report(tmp_path, tmp_path, now, tmp_path)[1] == ["estimates"]

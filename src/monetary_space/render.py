@@ -86,7 +86,7 @@ def summary(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], proble
             stance=None, verdict=None) -> dict:
     return {
         "built_at": now.isoformat(timespec="seconds"),
-        "verdict": None if verdict is None else {
+        "verdict": None if verdict is None or not show_verdict(cfg) else {
             "verdict": verdict.verdict, "driver": verdict.driver, "pressure": round(verdict.pressure, 3),
             "pressure_class": verdict.pressure_class, "stance_class": verdict.stance_class,
             "contributions": {k: round(v, 3) for k, v in verdict.contributions.items()},
@@ -191,6 +191,20 @@ def in_sentence(name: str) -> str:
     return name if first.isupper() else f"{first.lower()} {rest}".strip()
 
 
+def show_verdict(cfg: Config) -> bool:
+    return bool(cfg.weights.get("verdict", {}).get("show", True))
+
+
+def for_target(text: str, target: float) -> str:
+    """Block wording is written for a 2% target."""
+    return text.replace("2%", f"{target:g}%")
+
+
+def phrase_of(i: Indicator) -> str:
+    p = i.phrase.get(i.direction, "") if isinstance(i.phrase, dict) else i.phrase
+    return p or in_sentence(i.name)
+
+
 def lead_sentence(blocks: dict[str, Block], threshold: float, stance=None, verdict=None, target: float = 2.0) -> str:
     """Plain-language reading of the four Phillips-curve terms and the stance."""
     t = f"{target:g}%"
@@ -211,7 +225,7 @@ def lead_sentence(blocks: dict[str, Block], threshold: float, stance=None, verdi
         d = direction_of(b.score, threshold)
         movers = sorted((i for i in b.indicators if i.direction == d and d != "neutral"),
                         key=lambda i: -abs(i.latest.z))[:2]
-        why = f", led by {' and '.join(i.phrase or in_sentence(i.name) for i in movers)}" if movers else ""
+        why = f", led by {' and '.join(phrase_of(i) for i in movers)}" if movers else ""
         parts.append(f"{phrases[k][d]} (<strong class=\"{d}\">{fmt(b.score)}</strong>){why}")
     if not parts:
         return "Scores are not yet available."
@@ -259,13 +273,10 @@ def borderline_note(cfg: Config, stance, verdict) -> str:
 
 
 def verdict_strip(cfg: Config, blocks: dict[str, Block], stance, verdict, data: dict, now) -> str:
-    if verdict is None or stance is None:
+    with_verdict = show_verdict(cfg)
+    if with_verdict and (verdict is None or stance is None):
         return ""
     thr = cfg.weights["pressure"]["threshold"]
-    vcls = VERDICT_CLASS.get(verdict.verdict, "neutral")
-    pcls = direction_of(verdict.pressure, thr)
-    half = (stance.band[1] - stance.band[0]) / 2
-    drv = verdict.driver
     facts, ctry = [], cfg.country
     headline, target = ctry["headline_series"], ctry["target"]
     if headline in data:
@@ -286,6 +297,12 @@ def verdict_strip(cfg: Config, blocks: dict[str, Block], stance, verdict, data: 
         facts.append(f"Last {ctry['committee_short']} {last['date']:%-d %b}: {escape(str(last['vote']).split(':')[0])}")
     if not future.empty:
         facts.append(f"Next {ctry['committee_short']} <strong>{future.iloc[0]['date']:%-d %B}</strong>")
+    if not with_verdict:
+        return f'<p class="verdict-facts facts-only">{" · ".join(facts)}</p>'
+    vcls = VERDICT_CLASS.get(verdict.verdict, "neutral")
+    pcls = direction_of(verdict.pressure, thr)
+    half = (stance.band[1] - stance.band[0]) / 2
+    drv = verdict.driver
     return f"""
 <section class="verdict" aria-label="Verdict">
   <div class="verdict-main">
@@ -317,7 +334,8 @@ def pressure_note(cfg: Config, verdict) -> str:
     text = (f"Inflation pressure is {fmt(verdict.pressure, 2)}: {contrib}, using {verdict.method} weights "
             f"({', '.join(f'{BLOCK_NAMES[k].lower()} {w:.2f}' for k, w in verdict.weights.items())}). ")
     if alt:
-        text += f"With {alt['method']} weights it is {fmt(alt['pressure'], 2)} and the verdict {alt['verdict']}. "
+        text += f"With {alt['method']} weights it is {fmt(alt['pressure'], 2)} " + (f"and the verdict {alt['verdict']}" if show_verdict(cfg) else "")
+        text = text.rstrip() + ". "
     st = cfg.weights["pressure"]["cost_push_state"]
     estimated = Path(st["ratio_from"]).stem in cfg.analysis
     text += (f"The cost-push weight is multiplied by {verdict.multiplier:.2f}, because second-round effects are "
@@ -336,7 +354,7 @@ def headline_strip(blocks: dict[str, Block], cfg: Config, stance=None) -> str:
         if k == "P" and stance is not None:
             half = (stance.band[1] - stance.band[0]) / 2
             cols.append(
-                f'<div class="metric"><h2><a href="#block-P">{title}</a></h2><p class="question">{escape(BLOCK_TITLES[k])}</p>'
+                f'<div class="metric"><h2><a href="#block-P">{title}</a></h2><p class="question">{escape(for_target(BLOCK_TITLES[k], cfg.country['target']['point']))}</p>'
                 f'<p class="metric-value">{fmt(stance.gap)}<span class="metric-unit">pp</span> <span class="metric-word">{STANCE_WORD[stance.cls]}</span></p>'
                 f'{stance_bar(stance.gap, half, f"Real-rate gap {fmt(stance.gap)}pp")}'
                 f'<p class="metric-detail">{escape(stance.rate_name)} {num(stance.rate, 2)}% − expected inflation {num(stance.expected_inflation)}% − r* {num(stance.r_star, 2)}%</p>'
@@ -345,14 +363,14 @@ def headline_strip(blocks: dict[str, Block], cfg: Config, stance=None) -> str:
             continue
         if k not in blocks:
             cols.append(
-                f'<div class="metric pending"><h2>{title}</h2><p class="question">{escape(BLOCK_TITLES[k])}</p>'
+                f'<div class="metric pending"><h2>{title}</h2><p class="question">{escape(for_target(BLOCK_TITLES[k], cfg.country['target']['point']))}</p>'
                 f'<p class="metric-value muted-value">—</p><span class="zbar-slot"></span><p class="metric-detail">Not available this run.</p><div class="spark-slot"></div></div>'
             )
             continue
         b = blocks[k]
         d = direction_of(b.score, thr)
         cols.append(
-            f'<div class="metric"><h2>{term(title, BLOCK_EXPLAIN.get(k, ""), href=f"#block-{k}")}</h2><p class="question">{escape(BLOCK_TITLES[k])}</p>'
+            f'<div class="metric"><h2>{term(title, for_target(BLOCK_EXPLAIN.get(k, ""), cfg.country["target"]["point"]), href=f"#block-{k}")}</h2><p class="question">{escape(for_target(BLOCK_TITLES[k], cfg.country['target']['point']))}</p>'
             f'<p class="metric-value {d}">{fmt(b.score)} <span class="metric-word">{ARROW[d]} {WORD[d]}</span></p>'
             f'{zbar(b.score, d, f"Block score {fmt(b.score)} on a −3 to +3 scale")}'
             f'<p class="metric-detail">{diffusion_dots(b.diffusion)}</p>'
@@ -406,7 +424,7 @@ def block_section(b: Block, cfg: Config, number: int, now) -> str:
     <span class="section-number">{number:02d}</span>
     <div>
       <p class="eyebrow">{BLOCK_NAMES[b.id].upper()} · {BLOCK_ROLE[b.id]}</p>
-      <h2 id="h-{b.id}">{escape(BLOCK_TITLES[b.id])}</h2>
+      <h2 id="h-{b.id}">{escape(for_target(BLOCK_TITLES[b.id], cfg.country['target']['point']))}</h2>
       <p class="takeaway">Block score <strong class="{d}">{fmt(b.score)} {ARROW[d]} {WORD[d]}</strong>, {block_basis(b)}. {diffusion_dots(b.diffusion)}.</p>
     </div>
   </div>
@@ -424,7 +442,7 @@ def block_section(b: Block, cfg: Config, number: int, now) -> str:
 </section>"""
 
 
-def stance_rows(stance) -> str:
+def stance_rows(stance, full: bool = True) -> str:
     rows = [
         (stance.rate_name, f"{num(stance.rate, 2)}%", f"{stance.rate_date:%-d %b %Y}", stance.rate_source),
         ("− Expected inflation", f"{num(stance.expected_inflation)}%", "", stance.expectation_source),
@@ -433,6 +451,8 @@ def stance_rows(stance) -> str:
         ("Neutral zone", f"{num(stance.band[0], 2)} to {num(stance.band[1], 2)}%", "", "Range of the weighted estimators, at least 0.5pp wide"),
         ("Gap: real rate − r*", f"{fmt(stance.gap, 2)}pp", "", f"{STANCE_WORD[stance.cls]}"),
     ]
+    if not full:            # the rate and its deflator, without a gap to neutral
+        rows = rows[:3]
     body = "".join(f"<tr><th scope=\"row\">{escape(a)}</th><td class=\"num\">{b}</td><td>{escape(c)}</td><td>{escape(d)}</td></tr>"
                    for a, b, c, d in rows)
     return ('<div class="table-wrap"><table><thead><tr><th scope="col">Component</th><th scope="col" class="num">Value</th>'
@@ -443,6 +463,20 @@ def stance_section(stance, estimates: dict, cfg: Config, number: int) -> str:
     """Overview: the stance itself. How r* is estimated is on its own tab."""
     if stance is None:
         return ""
+    if not show_verdict(cfg):
+        return f"""
+<section class="story-section" id="block-P" aria-labelledby="h-P">
+  <div class="story-heading">
+    <span class="section-number">{number:02d}</span>
+    <div>
+      <p class="eyebrow">REAL POLICY RATE</p>
+      <h2 id="h-P">What is {escape(cfg.weights["stance"].get("policy_rate_phrase", stance.rate_name))} after expected inflation?</h2>
+      <p class="takeaway">{escape(stance.rate_name)} less the {escape(cfg.country["central_bank"])}'s own forecast of inflation a year ahead: {num(stance.real_rate, 2)}%. Whether that is high or low depends on the neutral rate, which is uncertain.</p>
+    </div>
+  </div>
+  {stance_rows(stance, False)}
+  <p class="more-link"><a href="stance.html">Estimates of the neutral rate →</a></p>
+</section>"""
     return f"""
 <section class="story-section" id="block-P" aria-labelledby="h-P">
   <div class="story-heading">
@@ -469,16 +503,6 @@ def stance_workings_section(stance, estimates: dict, cfg: Config, number: int) -
     if stance is None:
         return ""
     suite = estimates["rstar"]
-    rows = [
-        (stance.rate_name, f"{num(stance.rate, 2)}%", f"{stance.rate_date:%-d %b %Y}", stance.rate_source),
-        ("− Expected inflation", f"{num(stance.expected_inflation)}%", "", stance.expectation_source),
-        ("= Real rate", f"{num(stance.real_rate, 2)}%", "", ""),
-        ("r*, suite headline", f"{num(stance.r_star, 2)}%", "", "Weighted estimators below, rounded to 0.25pp"),
-        ("Neutral zone", f"{num(stance.band[0], 2)} to {num(stance.band[1], 2)}%", "", "Range of the weighted estimators, at least 0.5pp wide"),
-        ("Gap: real rate − r*", f"{fmt(stance.gap, 2)}pp", "", f"{STANCE_WORD[stance.cls]}"),
-    ]
-    body = "".join(f"<tr><th scope=\"row\">{escape(a)}</th><td class=\"num\">{b}</td><td>{escape(c)}</td><td>{escape(d)}</td></tr>"
-                   for a, b, c, d in rows)
     est_rows = ""
     if hasattr(suite, "estimators"):
         for k, v in suite.estimators.items():
@@ -486,7 +510,7 @@ def stance_workings_section(stance, estimates: dict, cfg: Config, number: int) -
                 continue
             w = v.get("weight", 0)
             est_rows += (f"<tr class=\"{'' if w else 'muted-row'}\"><th scope=\"row\">{escape(v['name'])}</th>"
-                         f"<td class=\"num\">{num(v['value'], 2)}%</td><td class=\"num\">{num(v['value'] + cfg.country['target']['point'], 2)}%</td>"
+                         f"<td class=\"num\">{num(v['value'], 2)}%</td><td class=\"num\">{num(v.get('nominal') or v['value'] + cfg.country['target']['point'], 2)}%</td>"
                          f"<td>{escape(v['date'])}</td><td>{escape(v['role'])}</td><td class=\"num\">{w:.2f}</td>"
                          f"<td>{escape(v['basis'])}. <em>{escape(v['status'])}</em></td></tr>")
     est_table = (f'<h3 class="sub-h">The r* suite</h3><div class="table-wrap"><table><thead><tr><th scope="col">Estimator</th>'
@@ -515,10 +539,10 @@ def stance_workings_section(stance, estimates: dict, cfg: Config, number: int) -
     <div>
       <p class="eyebrow">THE NEUTRAL RATE</p>
       <h2 id="h-rstar">How r* is estimated</h2>
-      <p class="takeaway">No single estimate of the neutral rate is reliable, so r* is a weighted suite of estimators, following central-bank practice, and the neutral zone is their range. Stance is in percentage points and never coloured, because "up" means tight, not inflationary.</p>
+      <p class="takeaway">No single estimate of the neutral rate is reliable, so r* is a weighted suite of estimators, following central-bank practice, and the neutral zone is their range.{" Stance is in percentage points and never coloured, because &quot;up&quot; means tight, not inflationary." if show_verdict(cfg) else ""}</p>
     </div>
   </div>
-  {stance_rows(stance)}
+  {stance_rows(stance, show_verdict(cfg))}
   {est_table}
   {chart}
   {pub_html}
@@ -648,7 +672,8 @@ def failure_notice(inds: list[Indicator], failed: list[str], problems: list[str]
         tail = (f"That release is overdue: the next was expected by {i.next_due:%-d %b %Y}." if i.stale else
                 f"No newer release was expected yet (next around {i.next_due:%-d %b}), so this is still the latest data.")
         items.append(f"{names}: the {escape(i.source)} fetch failed this run. Showing {period_label(i.period)}{when}. {tail}")
-    items += [f"Not scored: {escape(p)}." for p in problems]
+    items += [f"{escape(p.split(': ', 1)[1][:1].upper() + p.split(': ', 1)[1][1:])}." if p.startswith(("calendar: ", "forecast: "))
+              else f"Not scored: {escape(p)}." for p in problems]
     return '<div class="notice" role="status">' + "<br>".join(items) + "</div>" if items else ""
 
 
@@ -673,7 +698,7 @@ open();window.addEventListener('hashchange',open);})();
 """
 
 
-TABS = [("index.html", "Overview"), ("drivers.html", "Inflation drivers"), ("stance.html", "Stance working")]
+TABS = [("index.html", "Overview"), ("drivers.html", "Inflation drivers"), ("stance.html", "Neutral rate")]
 SITE_URL = "https://patrickmschneider.github.io/monetary-space/"
 
 
@@ -767,7 +792,7 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
   <section class="briefing-lead">
     <p class="eyebrow">{escape(cfg.country["eyebrow"])} · {now:%B %Y}</p>
     {verdict_strip(cfg, blocks, stance, verdict, data, now)}
-    <h1 class="lead-sentence">{lead_sentence(blocks, thr, stance, verdict, cfg.country["target"]["point"])}</h1>
+    <h1 class="lead-sentence">{lead_sentence(blocks, thr, stance if show_verdict(cfg) else None, verdict, cfg.country["target"]["point"])}</h1>
     <nav class="reading-guide" aria-label="Sections"><span>On this page</span>
       <a href="#part-1">1. Where the economy is</a><a href="#part-2">2. Inflation pressure ahead</a>
       <a href="#part-3">3. Monetary policy</a></nav>
@@ -782,7 +807,7 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
   <p class="legend"><span><i class="swatch up"></i>Inflationary (z above +{thr:g})</span><span><i class="swatch neutral"></i>Neutral</span><span><i class="swatch down"></i>Disinflationary (z below −{thr:g})</span><span><i class="swatch band"></i>Neutral band ±{thr:g}</span></p>
   <p class="basis-note">Scores are z-scores on a fixed −3 to +3 scale: z = s·(x − b)/σ, clipped at ±{cfg.weights['z_clip']:g}. Positive always means inflationary; beyond ±{thr:g} an indicator points up or down. Hover or focus any z for its calculation.</p>
   {blocks_html}
-  {part(3, "Monetary policy", "Whether policy is stimulating or restraining the economy, and where markets expect it to go.")}
+  {part(3, "Monetary policy", "The policy rate after expected inflation, and where markets expect it to go." if not show_verdict(cfg) else "Whether policy is stimulating or restraining the economy, and where markets expect it to go.")}
   {stance_html}
   {path_html}"""
 
@@ -797,8 +822,8 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
 
     workings = f"""
   <section class="briefing-lead tab-lead">
-    <p class="eyebrow">STANCE WORKING · {now:%B %Y}</p>
-    <h1 class="tab-title">How the policy stance is measured</h1>
+    <p class="eyebrow">{"STANCE WORKING" if show_verdict(cfg) else "NEUTRAL RATE"} · {now:%B %Y}</p>
+    <h1 class="tab-title">{"How the policy stance is measured" if show_verdict(cfg) else "What might the neutral rate be?"}</h1>
     <p class="basis-note">The neutral rate r*, the estimators behind it, and how they compare with published estimates.</p>
   </section>
   {stance_workings_section(stance, estimates, cfg, 1)}"""
@@ -807,7 +832,7 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
         name: shell(title, name, body, now, new=new, country=cfg.country, editions=editions)
         for name, title, body in (("index.html", "Monetary Space", overview),
                                   ("drivers.html", "Inflation drivers · Monetary Space", drivers),
-                                  ("stance.html", "Stance working · Monetary Space", workings))
+                                  ("stance.html", "Neutral rate · Monetary Space", workings))
     }
 
 
@@ -901,6 +926,7 @@ h1,h2,h3,p{margin-top:0}
 .dial h2 span.up{color:var(--up)}.dial h2 span.down{color:var(--down)}
 .dial-note{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.5}
 .verdict-facts{grid-column:1/-1;grid-row:4;margin-top:14px!important;font-size:12px;color:var(--muted);margin:4px 0 0;border-top:1px solid var(--border);padding-top:12px}
+.verdict-facts.facts-only{border-top:0;padding-top:0;margin:4px 0 16px!important;font-size:14px}
 .verdict-facts strong{color:var(--fg);font-weight:600}
 .sbar{position:relative;display:block;height:8px;background:var(--track);min-width:90px}
 .sbar-band{position:absolute;top:0;bottom:0;background:var(--band)}
