@@ -43,6 +43,7 @@ class Config:
     rstar: dict
     analysis: dict = field(default_factory=dict)   # analysis/results/<country>/*.json, re-estimated after releases
     country: dict = field(default_factory=dict)    # config/<country>/country.yaml: names and page wording
+    news: dict = field(default_factory=dict)       # config/<country>/news.yaml: the overview's comparisons with the last forecast
 
 
 def countries(root: Path) -> list[dict]:
@@ -57,12 +58,12 @@ def load(root: Path, country: str = DEFAULT_COUNTRY) -> Config:
     weights = yaml.safe_load((conf / "weights.yaml").read_text())
     manual = {p.stem: pd.read_csv(p, comment="#") for p in sorted(man.glob("*.csv"))}
     optional = {name: yaml.safe_load((conf / f"{name}.yaml").read_text()) if (conf / f"{name}.yaml").exists() else {}
-                for name in ("charts", "nairu", "rstar")}
+                for name in ("charts", "nairu", "rstar", "news")}
     analysis = {p.stem: json.loads(p.read_text())
                 for p in sorted((root / "analysis" / "results" / country).glob("*.json"))}
     meta = yaml.safe_load((conf / "country.yaml").read_text())
     cfg = Config(ind["sources"], ind["series"], ind["indicators"], weights, manual, optional["charts"],
-                 optional["nairu"], optional["rstar"], analysis, meta)
+                 optional["nairu"], optional["rstar"], analysis, meta, optional["news"])
     validate(cfg)
     return cfg
 
@@ -98,6 +99,11 @@ def validate(cfg: Config) -> None:
     for role, sid in {**cfg.nairu.get("series", {}), **cfg.rstar.get("series", {})}.items():
         if sid not in cfg.series:
             raise ValueError(f"nairu.yaml {role}: unknown series {sid}")
+    for i in cfg.news.get("items", []):
+        if i["series"].split(":")[0] not in cfg.series:
+            raise ValueError(f"news.yaml {i['id']}: unknown series {i['series']}")
+        if i["compare"] not in ("forecast", "before", "window") or i["sign"] not in (1, -1) or not i["threshold"] > 0:
+            raise ValueError(f"news.yaml {i['id']}: check compare, sign and threshold")
     w = cfg.weights["pressure"]["weights"]
     if abs(sum(w.values()) - 1) > 1e-9:
         raise ValueError(f"pressure weights sum to {sum(w.values())}, not 1")

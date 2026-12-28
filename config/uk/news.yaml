@@ -1,0 +1,43 @@
+# The overview: data released since the central bank's last forecast, compared with that forecast.
+# compare: forecast = the published figure for the same quarter; before = the last value known on forecast day;
+#          window = daily market price against its average over the 15 working days ending window_lag working days earlier.
+# threshold: the smallest gap that counts as news (in units, or in % where pct is true). A judgement, shown on the page.
+# sign: +1 if a higher value means more inflation. average: true compares the quarter-to-date mean, not the latest month.
+# interpolate: how many quarters apart two published points may be for a figure between them to be used.
+
+forecast_name: forecast
+bank_short: the Bank
+rate_word: Bank Rate
+rate_date: mid                   # the published rate is a quarterly average
+path_verb: assumed
+path_sentence: "The Bank’s {month} forecast assumed Bank Rate would be about {rate}% in late {year}."
+path_result: "On that path it had inflation at {cpi}% in late {cpi_year}."
+path_label: Assumed in the forecast
+window_lag: 7                    # the MPR's market window closes about seven working days before publication
+path_threshold: 0.15
+headline: {variable: cpi, name: CPI inflation}
+core: {series: DKO8, name: core inflation}
+slack: gap                       # the Bank publishes its own estimate of spare capacity
+notes: "The Bank publishes figures for the fourth quarter of each year, so some series cannot be compared until fourth-quarter data arrive. Market rates are overnight index swap forwards and include risk premia."
+
+items:
+  - {id: cpi, group: Prices, name: CPI inflation, series: D7G7, compare: forecast, variable: cpi, average: true, interpolate: 2, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "inflation is running above the Bank’s forecast", down: "inflation is running below the Bank’s forecast", source: ONS}
+  - {id: services, group: Prices, name: Services inflation, series: D7NN, compare: before, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "services inflation has picked up", down: "services inflation has eased", source: ONS}
+  - {id: firms, group: Expectations, name: Firms’ expected price rises, series: DMP_PRICE_1Y, compare: before, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "firms expect bigger price rises", down: "firms expect smaller price rises", source: "Decision Maker Panel, next 12 months"}
+  - {id: households, group: Expectations, name: Households’ inflation expectations, series: IAS_MEDIAN_1Y, compare: before, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "households expect higher inflation", down: "households expect lower inflation", source: "Bank of England Inflation Attitudes Survey, next 12 months"}
+  - {id: pay, group: Pay and spare capacity, name: Private sector regular pay growth, series: KAJ4, compare: forecast, variable: pay, interpolate: 4, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "pay is growing faster than forecast", down: "pay is growing more slowly than forecast", source: "ONS, three-month average"}
+  - {id: unemployment, group: Pay and spare capacity, name: Unemployment rate, series: MGSX, compare: forecast, variable: unemployment, interpolate: 4, unit: "%", dp: 1, threshold: 0.2, sign: -1,
+     up: "unemployment is lower than forecast", down: "unemployment is higher than forecast", source: "ONS, three-month average"}
+  - {id: gdp, group: Pay and spare capacity, name: GDP growth on a year earlier, series: ABMI, transform: yoy, compare: forecast, variable: gdp, interpolate: 4, unit: "%", dp: 1, threshold: 0.4, sign: 1,
+     up: "growth is stronger than forecast", down: "growth is weaker than forecast", source: ONS}
+  - {id: oil, group: Outside costs, name: Brent crude oil, series: DCOILBRENTEU, compare: window, pct: true, unit: "$", dp: 0, threshold: 10, sign: 1,
+     up: "oil prices have risen", down: "oil prices have fallen", note: "Spot price; the forecast uses futures prices", source: "EIA, via FRED"}
+  - {id: gas, group: Outside costs, name: Gas price, series: SAP_GAS, compare: before, pct: true, unit: "p", dp: 1, threshold: 10, sign: 1,
+     up: "gas prices have risen", down: "gas prices have fallen", note: "Monthly average, pence per kilowatt hour", source: ONS}
+  - {id: sterling, group: Outside costs, name: Sterling index, series: XUDLBK67, compare: window, pct: true, unit: "", dp: 1, threshold: 2, sign: -1,
+     up: "the pound has weakened", down: "the pound has strengthened", source: Bank of England}

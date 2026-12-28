@@ -1,0 +1,36 @@
+# See config/uk/news.yaml for the fields.
+forecast_name: forecast
+bank_short: the RBA
+rate_word: The cash rate
+rate_date: mid
+path_verb: assumed
+path_sentence: "The RBA’s {month} forecast assumed the cash rate would be about {rate}% in late {year}."
+path_result: "On that path it had inflation at {cpi}% in late {cpi_year}."
+path_label: Assumed in the forecast
+window_lag: 4                    # the SMP was finalised on 28 October for publication on 3 November
+path_threshold: 0.15
+headline: {variable: cpi, name: CPI inflation}
+core: {series: GCPIOCPMTMYP, name: trimmed mean inflation}
+slack: unemployment
+u_star_estimate: true            # no official figure: the Monetary Space estimate (nairu.yaml)
+notes: "The RBA publishes figures for June and December quarters; figures between are interpolated. The market path uses cash rate futures for about 18 months, then government bond forwards, which include term premia."
+
+items:
+  - {id: cpi, group: Prices, name: CPI inflation, series: AU_CPI_YY, compare: forecast, variable: cpi, average: true, interpolate: 2, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "inflation is running above the RBA’s forecast", down: "inflation is running below the RBA’s forecast", source: "ABS monthly CPI"}
+  - {id: core, group: Prices, name: Trimmed mean inflation, series: GCPIOCPMTMYP, compare: forecast, variable: core, interpolate: 2, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "underlying inflation is running above the RBA’s forecast", down: "underlying inflation is running below the RBA’s forecast", source: "ABS, via the RBA"}
+  - {id: households, group: Expectations, name: Consumers’ inflation expectations, series: GCONEXP, compare: before, unit: "%", dp: 1, threshold: 0.4, sign: 1,
+     up: "consumers expect higher inflation", down: "consumers expect lower inflation", source: "RBA table G3, next 12 months"}
+  - {id: market, group: Expectations, name: Market economists’ inflation expectations, series: GMAREXPY, compare: before, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "market economists expect higher inflation", down: "market economists expect lower inflation", source: "RBA table G3, next 12 months"}
+  - {id: pay, group: Pay and spare capacity, name: Wage Price Index growth, series: GWPIYP, compare: forecast, variable: pay, interpolate: 2, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "wages are growing faster than forecast", down: "wages are growing more slowly than forecast", source: "ABS, via the RBA"}
+  - {id: unemployment, group: Pay and spare capacity, name: Unemployment rate, series: GLFSURSA, compare: forecast, variable: unemployment, average: true, interpolate: 2, unit: "%", dp: 1, threshold: 0.2, sign: -1,
+     up: "unemployment is lower than forecast", down: "unemployment is higher than forecast", source: "ABS, via the RBA"}
+  - {id: gdp, group: Pay and spare capacity, name: GDP growth on a year earlier, series: GGDPCVGDP, transform: yoy, compare: forecast, variable: gdp, interpolate: 2, unit: "%", dp: 1, threshold: 0.4, sign: 1,
+     up: "growth is stronger than forecast", down: "growth is weaker than forecast", source: "ABS, via the RBA"}
+  - {id: oil, group: Outside costs, name: Brent crude oil, series: DCOILBRENTEU, compare: window, pct: true, unit: "$", dp: 0, threshold: 10, sign: 1,
+     up: "oil prices have risen", down: "oil prices have fallen", note: "Spot price; the forecast uses futures prices", source: "EIA, via FRED"}
+  - {id: twi, group: Outside costs, name: Australian dollar index, series: FXRTWI, compare: forecast, variable: twi, interpolate: 2, pct: true, unit: "", dp: 1, threshold: 2, sign: -1,
+     up: "the Australian dollar has weakened", down: "the Australian dollar has strengthened", source: "RBA trade-weighted index, end of month"}

@@ -10,8 +10,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import charts, config, indicators, nairu, releases, render, rstar_suite, stance, store
-from .fetch import fed, fetch, mpc, rba
+from . import charts, config, indicators, nairu, news, releases, render, rstar_suite, stance, store
+from .fetch import fed, fetch, forecasts, mpc, rba
+from .fetch.http import get
 
 log = logging.getLogger("monetary_space")
 
@@ -121,6 +122,34 @@ def refresh_calendar(cfg: config.Config, now: pd.Timestamp) -> None:
 
 
 CALENDAR_KEYS = {"mpc_dates": "date", "mpr": "mpr_date"}
+FORECAST_KEY = ["report_date", "variable", "period", "kind"]
+
+
+def refresh_forecast(cfg: config.Config) -> None:
+    """The latest report's whole forecast table, for the news page. Read again on every fetching build,
+    so a correction by the bank, or a hand-entered figure that was wrong, is replaced."""
+    if "forecast" not in cfg.manual:
+        return
+    last = cfg.manual["mpr"].dropna(subset=["cpi_1y"]).sort_values("mpr_date").iloc[-1]
+    day, url = str(pd.Timestamp(last["mpr_date"]).date()), str(last["source_url"])
+    try:
+        got = forecasts.parse(cfg.country["id"], get(url).content.decode("utf-8", "replace"))
+    except Exception as e:  # noqa: BLE001
+        got = {}
+        log.warning("forecast table %s: %s", day, e)
+    if not {"cpi", "rate", "unemployment"} <= set(got):
+        log.warning("forecast table %s: found only %s; keeping the stored figures", day, sorted(got) or "nothing")
+        return
+    new = pd.DataFrame([dict(report_date=day, variable=v, period=p, value=x, kind="forecast", source_url=url)
+                        for v, points in got.items() for p, x in points.items()])
+    old = cfg.manual["forecast"]
+    key = FORECAST_KEY[:3]
+    was = old[old["kind"] == "forecast"].set_index(key)["value"]
+    now = new.set_index(key)["value"]
+    differ = [f"{v} {p}: {was[(r, v, p)]} -> {x}" for (r, v, p), x in now.items() if (r, v, p) in was.index and abs(was[(r, v, p)] - x) > 1e-9]
+    log.info("forecast table %s: %d figures for %s; %s", day, len(new), ", ".join(got), "; ".join(differ) or "none differ from those stored")
+    keep = old[(old["kind"] == "update") | ~old["variable"].isin(got) | (old["report_date"] != day)]
+    cfg.manual["forecast"] = pd.concat([keep, new], ignore_index=True).drop_duplicates(FORECAST_KEY, keep="last")
 
 
 def load_calendar(cfg: config.Config, store_dir: Path) -> None:
@@ -136,8 +165,14 @@ def load_calendar(cfg: config.Config, store_dir: Path) -> None:
             list(cfg.manual[name].columns)].infer_objects()
 
 
+    path = store_dir / "calendar" / "forecast.csv"
+    if "forecast" in cfg.manual and path.exists():                     # the bank's page, read later, wins
+        cfg.manual["forecast"] = pd.concat([cfg.manual["forecast"], pd.read_csv(path)], ignore_index=True).drop_duplicates(
+            FORECAST_KEY, keep="last")
+
+
 def save_calendar(cfg: config.Config, store_dir: Path) -> None:
-    for name in CALENDAR_KEYS:
+    for name in (*CALENDAR_KEYS, "forecast"):
         if name in cfg.manual:
             path = store_dir / "calendar" / f"{name}.csv"
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -158,6 +193,10 @@ def calendar_problems(cfg: config.Config, as_of: pd.Timestamp) -> list[str]:
     due = pd.to_datetime(past.loc[past["mpr"] == "Y", "date"])
     if len(due) and (have.empty or have.max() < due.max()):
         out.append(f"forecast: the {c['forecast_short']} of {due.max():%-d %B %Y} has not been read, so expected inflation is out of date")
+    elif "forecast" in cfg.manual and len(have):
+        table = cfg.manual["forecast"]
+        if not (pd.to_datetime(table.loc[table["kind"] == "forecast", "report_date"]) == have.max()).any():
+            out.append(f"forecast: the full {c['forecast_short']} table of {have.max():%-d %B %Y} has not been read, so this page compares with the one before")
     return out
 
 
@@ -190,6 +229,7 @@ def run(root: Path, store_root: Path, out_root: Path, fetch_data: bool = True,
     load_calendar(cfg, store_dir)
     if fetch_data:
         refresh_calendar(cfg, now)
+        refresh_forecast(cfg)
         save_calendar(cfg, store_dir)
     as_of = now.tz_localize(None).normalize()
 
@@ -221,12 +261,21 @@ def run(root: Path, store_root: Path, out_root: Path, fetch_data: bool = True,
     except Exception as e:  # noqa: BLE001 — context charts must never stop the build
         context = []
         problems.append(f"context charts: {type(e).__name__}: {e}")
+    item = None
+    try:
+        report = news.table(cfg)[0]
+        before = store.load_vintage(store_dir, report)[1] if report is not None else {}
+        item = news.compute(cfg, res.data, before, seen, estimates, as_of)
+    except Exception as e:  # noqa: BLE001 — the indicators page still builds, and becomes the front page
+        problems.append(f"news: {type(e).__name__}: {e}")
+        log.exception("news page")
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = render.summary(cfg, inds, blocks, problems, now, st, vd)
     summary["changed"] = changed
+    summary["news"] = news.summary(item, cfg)
     (out_dir / "scores.json").write_text(json.dumps(summary, indent=2, default=str))
     for name, html in render.pages(cfg, inds, blocks, problems, now, sorted(res.failed), context, st, vd,
-                                   estimates, res.data, editions).items():
+                                   estimates, res.data, editions, item).items():
         (out_dir / name).write_text(html)
     log.info("built %s in %.1fs: %d indicators, %d blocks, %d problems",
              country, time.monotonic() - t0, len(inds), len(blocks), len(problems))

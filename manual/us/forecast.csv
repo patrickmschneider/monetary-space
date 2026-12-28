@@ -1,0 +1,20 @@
+# The latest forecast by variable and quarter, read from SEP Table 1 (medians; Q4 on Q4, or the fourth quarter) by fetch/forecasts.py on every fetching build.
+report_date,variable,period,value,kind,source_url
+2026-12-09,cpi,2026Q4,3.7,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,cpi,2027Q4,2.4,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,cpi,2028Q4,2.2,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,cpi,2029Q4,2.0,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,core,2026Q4,3.3,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,core,2027Q4,2.7,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,core,2028Q4,2.3,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,gdp,2026Q4,2.9,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,gdp,2027Q4,2.5,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,gdp,2028Q4,2.2,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,unemployment,2026Q4,4.1,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,unemployment,2027Q4,4.2,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,unemployment,2028Q4,4.2,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,unemployment,2029Q4,4.2,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,rate,2026Q4,4.1,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,rate,2027Q4,4.6,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,rate,2028Q4,4.1,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm
+2026-12-09,rate,2029Q4,3.6,forecast,https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm

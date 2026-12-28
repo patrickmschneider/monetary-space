@@ -4,7 +4,7 @@ A single-screen UK monetary policy dashboard: is policy tight enough for the inf
 
 A Python script fetches the data, scores it and renders one static HTML page. GitHub Actions rebuilds the page on a schedule and GitHub Pages hosts it. The full build spec is in [docs/SPEC.md](docs/SPEC.md).
 
-> **Monitor mode since 27 December 2026.** The verdict, the tight/loose label and the neutral band on the policy path are hidden (`verdict.show: false` in `config/<country>/weights.yaml`). Sections below that describe them document calculations that are kept but not shown.
+> **The overview is news since the last forecast (28 December 2026).** `index.html` compares data released since the central bank's latest report with what that report forecast, and shows how the market path for the policy rate differs from the one in the forecast. Rules, thresholds and wording: `config/<country>/news.yaml`; code: `src/monetary_space/news.py`; forecast figures: `manual/<country>/forecast.csv`, re-read from the report on every fetching build. The scored indicators described below are on `indicators.html`. The verdict, the tight/loose label and the combined pressure score are calculated but not shown (`verdict.show: false`).
 
 **Status:** Phase 2 of 4, restructured around the Phillips curve. The layout pass, Compare-to, release log and embed view come in Phase 3.
 

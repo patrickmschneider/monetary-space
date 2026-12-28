@@ -53,6 +53,9 @@ def main() -> None:
         manual = args.root / "manual" / args.country
         build.write_csv_keeping_header(manual / "mpc_dates.csv", cfg.manual["mpc_dates"])
         build.write_csv_keeping_header(manual / "mpr.csv", cfg.manual["mpr"])
+        if "forecast" in cfg.manual:
+            build.refresh_forecast(cfg)
+            build.write_csv_keeping_header(manual / "forecast.csv", cfg.manual["forecast"])
 
 
 if __name__ == "__main__":

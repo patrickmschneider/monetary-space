@@ -1,0 +1,38 @@
+# See config/uk/news.yaml for the fields.
+forecast_name: projections
+bank_short: the Fed
+rate_word: The fed funds rate
+rate_date: end                   # SEP medians are for the end of the year
+path_verb: expected
+path_sentence: "In {month}, the median Fed official expected the fed funds rate to be {rate}% at the end of {year}."
+path_result: "Alongside that, the median projection had PCE inflation at {cpi}% in late {cpi_year}."
+path_label: Median Fed projection
+window_lag: 1
+path_threshold: 0.15
+far_note: "Part of that is the extra return investors want for lending longer, not a view about the Fed."
+headline: {variable: cpi, name: PCE inflation}
+core: {series: PCE_CORE_YY, name: core inflation}
+slack: unemployment
+notes: "The Fed’s projections are the median of officials’ own views under the policy each thinks appropriate, not a single forecast on the market path. They are given for the fourth quarter of each year; figures between are interpolated. The market path uses Treasury forwards, which include term premia, so small gaps mean little."
+
+items:
+  - {id: pce, group: Prices, name: PCE inflation, series: PCE_YY, compare: forecast, variable: cpi, average: true, interpolate: 4, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "inflation is running above the Fed’s projection", down: "inflation is running below the Fed’s projection", source: "BEA, via FRED"}
+  - {id: core, group: Prices, name: Core PCE inflation, series: PCE_CORE_YY, compare: forecast, variable: core, average: true, interpolate: 4, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "core inflation is running above the Fed’s projection", down: "core inflation is running below the Fed’s projection", source: "BEA, via FRED"}
+  - {id: households, group: Expectations, name: Households’ inflation expectations, series: MICH, compare: before, unit: "%", dp: 1, threshold: 0.4, sign: 1,
+     up: "households expect higher inflation", down: "households expect lower inflation", source: "University of Michigan, next 12 months, via FRED"}
+  - {id: firms, group: Expectations, name: Firms’ inflation expectations, series: BIE_1Y, compare: before, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "firms expect higher inflation", down: "firms expect lower inflation", source: "Atlanta Fed, next 12 months"}
+  - {id: breakeven, group: Expectations, name: Market inflation pricing, series: T5YIFR, compare: window, unit: "%", dp: 1, threshold: 0.2, sign: 1,
+     up: "markets price higher long-run inflation", down: "markets price lower long-run inflation", note: "Average over years six to ten", source: "Federal Reserve Bank of St. Louis"}
+  - {id: unemployment, group: Pay and spare capacity, name: Unemployment rate, series: UNRATE, compare: forecast, variable: unemployment, average: true, interpolate: 4, unit: "%", dp: 1, threshold: 0.2, sign: -1,
+     up: "unemployment is lower than projected", down: "unemployment is higher than projected", source: "BLS, via FRED"}
+  - {id: wages, group: Pay and spare capacity, name: Wage growth, series: ECIWAG, transform: yoy, compare: before, unit: "%", dp: 1, threshold: 0.3, sign: 1,
+     up: "wage growth has picked up", down: "wage growth has slowed", source: "BLS Employment Cost Index, via FRED"}
+  - {id: gdp, group: Pay and spare capacity, name: GDP growth on a year earlier, series: GDPC1, transform: yoy, compare: forecast, variable: gdp, interpolate: 4, unit: "%", dp: 1, threshold: 0.4, sign: 1,
+     up: "growth is stronger than projected", down: "growth is weaker than projected", source: "BEA, via FRED"}
+  - {id: oil, group: Outside costs, name: Brent crude oil, series: DCOILBRENTEU, compare: window, pct: true, unit: "$", dp: 0, threshold: 10, sign: 1,
+     up: "oil prices have risen", down: "oil prices have fallen", source: "EIA, via FRED"}
+  - {id: dollar, group: Outside costs, name: Dollar index, series: DTWEXBGS, compare: window, pct: true, unit: "", dp: 1, threshold: 2, sign: -1,
+     up: "the dollar has weakened", down: "the dollar has strengthened", source: "Federal Reserve Board, via FRED"}

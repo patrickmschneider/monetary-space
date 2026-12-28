@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import charts, decomposition, policy_path, releases
+from . import charts, decomposition, news, policy_path, releases
 from .config import BLOCK_EXPLAIN, BLOCK_NAMES, BLOCK_TITLES, Config
 from .indicators import Block, Indicator
 from .score import DOWN, EASE, HAWKISH, UP
@@ -698,7 +698,7 @@ open();window.addEventListener('hashchange',open);})();
 """
 
 
-TABS = [("index.html", "Overview"), ("drivers.html", "Inflation drivers"), ("stance.html", "Neutral rate")]
+TABS = [("index.html", "Overview"), ("indicators.html", "Indicators"), ("drivers.html", "Inflation drivers"), ("stance.html", "Neutral rate")]
 SITE_URL = "https://patrickmschneider.github.io/monetary-space/"
 
 
@@ -719,8 +719,8 @@ def shell(title: str, active: str, body: str, now, country: dict, editions: list
     fresh = ""
     if new is not None:
         count, days = new
-        fresh = (f'<a class="fresh-link" href="index.html#releases">{count} new release{"s" if count != 1 else ""} in {days} days</a>'
-                 if count else f'<a class="fresh-link" href="index.html#releases">Release log</a>')
+        fresh = (f'<a class="fresh-link" href="indicators.html#releases">{count} new release{"s" if count != 1 else ""} in {days} days</a>'
+                 if count else f'<a class="fresh-link" href="indicators.html#releases">Release log</a>')
     brand = (f'<a class="brand" href="index.html"><span><strong>Monetary Space</strong>'
              f'<small>{escape(c["tagline"])}</small></span></a>')
     nav = "".join(f'<a href="{f}"{" aria-current=\"page\" class=\"active\"" if f == active else ""}>{escape(n)}</a>' for f, n in TABS)
@@ -741,7 +741,7 @@ def shell(title: str, active: str, body: str, now, country: dict, editions: list
 <meta name="twitter:title" content="{escape(title)}">
 <meta name="twitter:description" content="{escape(c['description'])}">
 <title>{escape(title)}</title>
-<style>{CSS}{charts.CSS}{policy_path.CSS}{decomposition.CSS}</style>
+<style>{CSS}{charts.CSS}{policy_path.CSS}{decomposition.CSS}{news.CSS}</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -769,8 +769,9 @@ def shell(title: str, active: str, body: str, now, country: dict, editions: list
 def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems: list[str], now,
           failed: list[str], context: list | None = None, stance=None, verdict=None,
           estimates: dict | None = None, data: dict | None = None,
-          editions: list[dict] | None = None) -> dict[str, str]:
-    """Overview (index.html), Inflation drivers (drivers.html) and Stance working (stance.html)."""
+          editions: list[dict] | None = None, item: news.News | None = None) -> dict[str, str]:
+    """Overview (index.html: news since the last forecast), Indicators (indicators.html), Inflation drivers
+    (drivers.html) and Neutral rate (stance.html). Without a forecast to compare with, the indicators are the overview."""
     thr = cfg.weights["direction_threshold"]
     estimates, data = estimates or {}, data or {}
     notice = failure_notice(inds, failed, problems)
@@ -788,10 +789,11 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
     n += bool(stance_html)
     path_html = policy_path.section(
         policy_path.prepare(cfg, data, estimates, stance, now.tz_localize(None).normalize()), n, stance)
-    overview = f"""
+    facts = verdict_strip(cfg, blocks, stance, verdict, data, now)
+    detail = f"""
   <section class="briefing-lead">
     <p class="eyebrow">{escape(cfg.country["eyebrow"])} · {now:%B %Y}</p>
-    {verdict_strip(cfg, blocks, stance, verdict, data, now)}
+    {facts}
     <h1 class="lead-sentence">{lead_sentence(blocks, thr, stance if show_verdict(cfg) else None, verdict, cfg.country["target"]["point"])}</h1>
     <nav class="reading-guide" aria-label="Sections"><span>On this page</span>
       <a href="#part-1">1. Where the economy is</a><a href="#part-2">2. Inflation pressure ahead</a>
@@ -801,9 +803,9 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
   {release_log(inds, cfg, now)}
   {part(1, "Where the economy is", "Headline data, for orientation.")}
   {context_html}
-  {part(2, "Inflation pressure ahead", "The terms of the Phillips curve: expectations, slack on the demand and supply sides, and external cost-push. Together they give the inflation-pressure score.")}
-  {headline_strip(blocks, cfg, stance)}
-  {pressure_note(cfg, verdict)}
+  {part(2, "Inflation pressure ahead", "The terms of the Phillips curve: expectations, slack on the demand and supply sides, and external cost-push. Each indicator is compared with its own normal level." + (" Together they give the inflation-pressure score." if show_verdict(cfg) else ""))}
+  {headline_strip(blocks, cfg, stance if show_verdict(cfg) else None)}
+  {pressure_note(cfg, verdict) if show_verdict(cfg) else ""}
   <p class="legend"><span><i class="swatch up"></i>Inflationary (z above +{thr:g})</span><span><i class="swatch neutral"></i>Neutral</span><span><i class="swatch down"></i>Disinflationary (z below −{thr:g})</span><span><i class="swatch band"></i>Neutral band ±{thr:g}</span></p>
   <p class="basis-note">Scores are z-scores on a fixed −3 to +3 scale: z = s·(x − b)/σ, clipped at ±{cfg.weights['z_clip']:g}. Positive always means inflationary; beyond ±{thr:g} an indicator points up or down. Hover or focus any z for its calculation.</p>
   {blocks_html}
@@ -828,9 +830,11 @@ def pages(cfg: Config, inds: list[Indicator], blocks: dict[str, Block], problems
   </section>
   {stance_workings_section(stance, estimates, cfg, 1)}"""
 
+    front = news.page(item, cfg, facts, notice) if item is not None else detail
     return {
         name: shell(title, name, body, now, new=new, country=cfg.country, editions=editions)
-        for name, title, body in (("index.html", "Monetary Space", overview),
+        for name, title, body in (("index.html", "Monetary Space", front),
+                                  ("indicators.html", "Indicators · Monetary Space", detail),
                                   ("drivers.html", "Inflation drivers · Monetary Space", drivers),
                                   ("stance.html", "Neutral rate · Monetary Space", workings))
     }
