@@ -353,7 +353,7 @@ def news_section(n: News, cfg: Config) -> str:
     waiting = [i.name for i in n.items if i.direction == "none"]
     body = "".join(f"<h3>{escape(g)}</h3>" + "".join(row(i) for i in shown if i.group == g)
                    for g in GROUPS if any(i.group == g for i in shown))
-    wait = (f'<p class="ns">Not comparable yet, because the {escape(cfg.news["forecast_name"])} has no figure for the quarter: '
+    wait = (f'<p class="ns">Not comparable yet, because no figure was published for the quarter: '
             f'{escape(joined([w[0] + w[1:] for w in waiting]))}.</p>') if waiting else ""
     rules = "".join(f"<tr><td>{escape(i.name)}</td><td>{threshold_words(i.spec)}</td><td>{escape(i.spec['source'])}</td></tr>" for i in n.items)
     return f"""<section id="news"><h2>What has changed since {MONTHS[n.report.month - 1]}</h2>
@@ -426,7 +426,7 @@ def rules_section(n: News, cfg: Config) -> str:
 
 
 def payload(n: News, cfg: Config) -> str:
-    y = lambda d: round(d.year + (d.dayofyear - 1) / 365.25, 3)
+    y = lambda d: round(d.year + (d.day_of_year - 1) / 365.25, 3)
     mid = lambda p: y(p.start_time + (p.end_time - p.start_time) / 2)
     ends = [q for q in n.forecast["cpi"].index if q.start_time > n.report - pd.Timedelta(days=100)]
     since = n.actual[n.actual.index.to_timestamp() >= n.report - pd.DateOffset(years=3)]
