@@ -11,8 +11,8 @@
   "trend_cycle": {
    "name": "Trend-cycle model",
    "role": "long-run",
-   "value": 1.4313099869410528,
-   "se": 0.3338288539602436,
+   "value": 1.4313101649483801,
+   "se": 0.3338288359797871,
    "date": "2026Q3",
    "basis": "Del Negro et al.-style: common trends in the cash rate, CPI inflation and 10-year nominal and indexed government bond yields",
    "status": "ok",
@@ -21,8 +21,8 @@
   "hlw": {
    "name": "HLW-style model (repaired)",
    "role": "policy horizon",
-   "value": 2.122605536183957,
-   "se": 3.019508367825606,
+   "value": 2.1226055466137645,
+   "se": 3.019508357735689,
    "date": "2026Q2",
    "basis": "IS/Phillips curves; \u03bbz = 0 (Buncic 2022), COVID and lower-bound variance scaling; IS slope -0.003",
    "status": "excluded: IS slope at its bound, so r* is not identified",
@@ -1437,7 +1437,7 @@
  "trend_cycle_params": {
   "tau_n": 0.702,
   "tau_r": -0.161,
-  "tau_post": -27.381,
+  "tau_post": -26.67,
   "rho": {
    "R": 0.9,
    "pi": 0.9,

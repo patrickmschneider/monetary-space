@@ -11,8 +11,8 @@
   "trend_cycle": {
    "name": "Trend-cycle model",
    "role": "long-run",
-   "value": 1.255184227499971,
-   "se": 0.3270576464092283,
+   "value": 1.25518423152933,
+   "se": 0.32705764516195646,
    "date": "2026Q4",
    "basis": "Del Negro et al.-style: common trends in Bank Rate, CPI inflation and 10-year nominal and real gilt yields",
    "status": "ok",
@@ -21,8 +21,8 @@
   "hlw": {
    "name": "HLW-style model (repaired)",
    "role": "policy horizon",
-   "value": 2.8953981847358823,
-   "se": 2.9200608174576685,
+   "value": 2.895399934732394,
+   "se": 2.9200606841679377,
    "date": "2026Q2",
    "basis": "IS/Phillips curves; \u03bbz = 0 (Buncic 2022), COVID and lower-bound variance scaling; IS slope -0.004",
    "status": "excluded: more than 1.5pp from the median of core estimates (1.26%)",
